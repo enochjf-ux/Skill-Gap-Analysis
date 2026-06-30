@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NDI Skill Gap Dashboard - Resource Planning</title>
+    <style>
+        :root {
+            --color-black: #000000;
+            --color-white: #ffffff;
+            --color-red: #c3002f;
+            --color-dark-grey: #1a1a1a;
+            --color-light-grey: #f8f9fa;
+            --color-border-grey: #e8e8e8;
+            --color-text-dark: #2c3e50;
+            --color-text-light: #7f8c8d;
+            --color-text-muted: #95a5a6;
+            --font-family: 'Nissan Brand', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-md: 0 2px 8px rgba(0,0,0,0.1);
+            --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--color-light-grey);
+            color: var(--color-text-dark);
+            line-height: 1.6;
+            letter-spacing: 0.3px;
+        }
+
+        .header-bar {
+            background: var(--color-dark-grey);
+            border-bottom: 3px solid var(--color-red);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-md);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--color-white);
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .header-content p {
+            font-size: 12px;
+            color: #b0b0b0;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .header-meta {
+            font-size: 12px;
+            color: #888;
+            text-align: right;
+            display: flex;
+            gap: 16px;
+        }
+
+        .header-meta span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .page-header {
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .page-title-block h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--color-text-dark);
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .page-title-block p {
+            font-size: 14px;
+            color: var(--color-text-light);
+            font-weight: 500;
+        }
+
+        .tabs-wrapper {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid var(--color-border-grey);
+            margin-bottom: 28px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 14px 24px;
+            background: transparent;
+            border: none;
+            color: var(--color-text-light);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: var(--transition);
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: var(--font-family);
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--color-text-dark);
+        }
+
+        .tab-btn.active {
+            color: var(--color-red);
+            border-bottom-color: var(--color-red);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .alert-box {
+            padding: 14px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 24px;
+            border-left: 4px solid;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-info {
+            background: #f0f7ff;
+            border-left-color: #0066cc;
+            color: #004499;
+        }
+
+        .alert-success {
+            background: #f0fdf4;
+            border-left-color: #16a34a;
+            color: #15803d;
+        }
+
+        .controls-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--color-text-dark);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input[type="text"], input[type="number"], input[type="file"] {
+            padding: 10px 12px;
+            background: var(--color-white);
+            border: 1px solid var(--color-border-grey);
+            color: var(--color-text-dark);
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: var(--font-family);
+            transition: var(--transition);
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--color-red);
+            box-shadow: 0 0 0 3px rgba(195, 0, 47, 0.08);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: var(--font-family);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--color-red);
+            color: white;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #a00220;
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--color-light-grey);
+            color: var(--color-text-dark);
+            border: 1px solid var(--color-border-grey);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #f0f0f0;
+            border-color: #d0d0d0;
+        }
+
+        .btn-success {
+            background: #16a34a;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #15803d;
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+            padding: 6px 12px;
+            font-size: 11px;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #991b1b;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .metric-card {
+            background: var(--color-white);
+            border: 1px solid var(--color-border-grey);
+            border-radius: 6px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+        }
+
+        .metric-card:hover {
+            box-shadow: var(--shadow-md);
+            border-color: var(--color-red);
+        }
+
+        .metric-label {
+            color: var(--color-text-light);
+            font-size: 11px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--color-red);
+            line-height: 1;
+        }
+
+        .metric-subtext {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            margin-top: 8px;
+        }
+
+        .table-wrapper {
+            background: var(--color-white);
+            border: 1px solid var(--color-border-grey);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 28px;
+        }
+
+        .table-header {
+            padding: 16px 20px;
+            border-bottom: 2px solid var(--color-border-grey);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--color-light-grey);
+        }
+
+        .table-header h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--color-text-dark);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background: var(--color-light-grey);
+            padding: 12px 16px;
+            text-align: left;
+            color: var(--color-text-dark);
+            font-weight: 700;
+            border-bottom: 1px solid var(--color-border-grey);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--color-border-grey);
+            color: var(--color-text-dark);
+        }
+
+        tr:hover {
+            background: #fafbfc;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-loaded {
+            background: #d1f2e8;
+            color: #065f46;
+        }
+
+        .status-empty {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .priority-high {
+            background: #fee2e2;
+            color: #7f1d1d;
+        }
+
+        .priority-medium {
+            background: #fef3c7;
+            color: #78350f;
+        }
+
+        .priority-low {
+            background: #d1f2e8;
+            color: #065f46;
+        }
+
+        .dropdown-multi {
+            position: relative;
+        }
+
+        .dropdown-btn {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--color-white);
+            border: 1px solid var(--color-border-grey);
+            color: var(--color-text-dark);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+            font-family: var(--font-family);
+            font-weight: 500;
+        }
+
+        .dropdown-btn:hover {
+            border-color: var(--color-red);
+            background: #fafbfc;
+        }
+
+        .dropdown-btn.active {
+            border-color: var(--color-red);
+            box-shadow: 0 0 0 3px rgba(195, 0, 47, 0.08);
+        }
+
+        .dropdown-arrow {
+            font-size: 0.8em;
+            transition: transform 0.3s ease;
+            color: var(--color-text-light);
+        }
+
+        .dropdown-btn.active .dropdown-arrow {
+            transform: rotate(180deg);
+            color: var(--color-red);
+        }
+
+        .dropdown-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--color-white);
+            border: 1px solid var(--color-red);
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            margin-top: 0;
+            max-height: 280px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .dropdown-list.active {
+            display: block;
+        }
+
+        .dropdown-option {
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--color-border-grey);
+            transition: var(--transition);
+            font-size: 13px;
+        }
+
+        .dropdown-option:hover {
+            background: var(--color-light-grey);
+        }
+
+        .dropdown-option:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-option input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: var(--color-red);
+        }
+
+        .dropdown-option label {
+            cursor: pointer;
+            flex: 1;
+            color: var(--color-text-dark);
+            margin: 0;
+        }
+
+        .selected-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .tag {
+            background: #fff0f0;
+            border: 1px solid #feb2b2;
+            color: var(--color-red);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            background: var(--color-white);
+            border: 1px solid var(--color-border-grey);
+            border-radius: 6px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .chart-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--color-text-dark);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .upload-box {
+            background: var(--color-light-grey);
+            border: 2px dashed var(--color-border-grey);
+            border-radius: 6px;
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: var(--transition);
+        }
+
+        .upload-box:hover {
+            border-color: var(--color-red);
+            background: #fafbfc;
+        }
+
+        .upload-box h4 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--color-text-dark);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .upload-box p {
+            font-size: 12px;
+            color: var(--color-text-light);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .file-input-label {
+            padding: 10px 20px;
+            background: var(--color-red);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+            font-weight: 700;
+            display: inline-block;
+            transition: var(--transition);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: var(--font-family);
+        }
+
+        .file-input-label:hover {
+            background: #a00220;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .file-name {
+            color: #16a34a;
+            font-size: 12px;
+            margin-top: 8px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .gap-text {
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .gap-positive {
+            color: #dc2626;
+        }
+
+        .gap-neutral {
+            color: #f59e0b;
+        }
+
+        .gap-negative {
+            color: #16a34a;
+        }
+
+        .gap-subtext {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            margin-top: 4px;
+        }
+
+        .hiring-card {
+            background: #fef2f2;
+            border-left: 4px solid var(--color-red);
+            padding: 14px 16px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .hiring-card strong {
+            display: block;
+            color: var(--color-text-dark);
+            margin-bottom: 6px;
+            font-size: 13px;
+        }
+
+        .hiring-card small {
+            color: var(--color-text-light);
+            font-size: 12px;
+        }
+
+        .filter-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--color-border-grey);
+        }
+
+        .filter-tag {
+            background: var(--color-light-grey);
+            border: 1px solid var(--color-border-grey);
+            color: var(--color-text-dark);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .section-header {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--color-text-dark);
+            margin-top: 28px;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--color-red);
+            padding-bottom: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 16px;
+            }
+
+            .controls-section {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header {
+                flex-direction: column;
+                gap: 16px;
+            }
+
+            .header-meta {
+                flex-direction: column;
+                text-align: left;
+                gap: 8px;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 10px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header-bar">
+        <div class="header-content">
+            <h1>🎯 NDI SKILL GAP DASHBOARD</h1>
+            <p>Resource Demand vs Availability Planning</p>
+        </div>
+        <div class="header-meta">
+            <span>📅 <strong id="currentDate">FY26</strong></span>
+            <span>🔄 <strong id="lastUpdate">Ready</strong></span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="page-header">
+            <div class="page-title-block">
+                <h1>Skill Gap Analysis</h1>
+                <p>Monitor project-skill demand, resource allocation, and hiring needs across your portfolio</p>
+            </div>
+        </div>
+
+        <div class="tabs-wrapper">
+            <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+            <button class="tab-btn" data-tab="visualizations">📈 Visualizations</button>
+            <button class="tab-btn" data-tab="skills">📋 Skills Mapping</button>
+            <button class="tab-btn" data-tab="resources">👥 Resources</button>
+            <button class="tab-btn" data-tab="upload">📤 Data Upload</button>
+        </div>
+
+        <div id="dashboard" class="tab-content active">
+            <div class="alert-box alert-info">
+                <span>ℹ️</span>
+                <div>
+                    <strong>Dashboard Overview:</strong> Real-time view of skill demand vs available capacity across your project portfolio. <strong style="color: #dc2626;">Red = hiring needed</strong> | <strong style="color: #16a34a;">Green = covered</strong>
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <div class="control-group">
+                    <label>Fiscal Year</label>
+                    <select id="fyFilter" onchange="updateDashboard()">
+                        <option value="All">All FY</option>
+                        <option value="FY25">FY25</option>
+                        <option value="FY26" selected>FY26</option>
+                        <option value="FY27">FY27</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Department Filter</label>
+                    <select id="deptFilter" onchange="updateDashboard()">
+                        <option value="All">All Departments</option>
+                        <option value="QA">QA, AS & SP</option>
+                        <option value="Eng">Eng, SDV & PP</option>
+                        <option value="MS">MS & UX</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Select Months</label>
+                    <div class="dropdown-multi" id="dashboardMonthsDropdown">
+                        <button class="dropdown-btn" onclick="toggleDropdown('dashboardMonthsDropdown')">
+                            <span id="dashboardMonthsLabel">Select Months...</span>
+                            <span class="dropdown-arrow">▼</span>
+                        </button>
+                        <div class="dropdown-list" id="dashboardMonthsList">
+                            <div class="dropdown-option">
+                                <input type="checkbox" id="dash_jul" value="jul" checked onchange="updateDashboardMonthSelection()">
+                                <label for="dash_jul">July</label>
+                            </div>
+                            <div class="dropdown-option">
+                                <input type="checkbox" id="dash_aug" value="aug" checked onchange="updateDashboardMonthSelection()">
+                                <label for="dash_aug">August</label>
+                            </div>
+                            <div class="dropdown-option">
+                                <input type="checkbox" id="dash_sep" value="sep" checked onchange="updateDashboardMonthSelection()">
+                                <label for="dash_sep">September</label>
+                            </div>
+                        </div>
+                        <div class="selected-tags" id="dashboardMonthsSelected"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-tags" id="filterSummary"></div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">📊 Total Skills</div>
+                    <div class="metric-value" id="totalSkills">0</div>
+                    <div class="metric-subtext">Across all projects</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">⚠️ Hiring Needs</div>
+                    <div class="metric-value" id="hiringNeeds">0</div>
+                    <div class="metric-subtext">Skills with gap > 0</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">👥 Resources Available</div>
+                    <div class="metric-value" id="resourceCount">0</div>
+                    <div class="metric-subtext">Allocated resources</div>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <div class="table-header">
+                    <h3>Skill Gap Analysis</h3>
+                    <button class="btn btn-primary" onclick="exportCSV()">📥 Export Report</button>
+                </div>
+                <table id="gapTable">
+                    <thead>
+                        <tr>
+                            <th>Skill</th>
+                            <th id="julHeader" style="display:none;">July</th>
+                            <th id="augHeader" style="display:none;">August</th>
+                            <th id="sepHeader" style="display:none;">September</th>
+                            <th>Avg Gap</th>
+                            <th>Priority</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gapTableBody">
+                        <tr><td colspan="6" style="text-align:center;color:#999;">No data available</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section-header">Hiring Recommendations</div>
+            <div id="hiringRecommendations">
+                <p style="color:#999;text-align:center;">Loading recommendations...</p>
+            </div>
+        </div>
+
+        <div id="visualizations" class="tab-content">
+            <div class="alert-box alert-info">
+                <span>ℹ️</span>
+                <div>
+                    <strong>Interactive Visualizations:</strong> Four charts showing skill demand vs supply, trends, department breakdown, and hiring priorities. Use filters to drill down.
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <div class="control-group">
+                    <label>Fiscal Year</label>
+                    <select id="vizFyFilter" onchange="updateVisualizations()">
+                        <option value="All">All FY</option>
+                        <option value="FY25">FY25</option>
+                        <option value="FY26" selected>FY26</option>
+                        <option value="FY27">FY27</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Select Months</label>
+                    <div class="dropdown-multi" id="vizMonthsDropdown">
+                        <button class="dropdown-btn" onclick="toggleDropdown('vizMonthsDropdown')">
+                            <span id="vizMonthsLabel">Select Months...</span>
+                            <span class="dropdown-arrow">▼</span>
+                        </button>
+                        <div class="dropdown-list" id="vizMonthsList">
+                            <div class="dropdown-option">
+                                <input type="checkbox" id="viz_jul" value="jul" checked onchange="updateVizMonthSelection()">
+                                <label for="viz_jul">July</label>
+                            </div>
+                            <div class="dropdown-option">
+                                <input type="checkbox" id="viz_aug" value="aug" checked onchange="updateVizMonthSelection()">
+                                <label for="viz_aug">August</label>
+                            </div>
+                            <div class="dropdown-option">
+                                <input type="checkbox" id="viz_sep" value="sep" checked onchange="updateVizMonthSelection()">
+                                <label for="viz_sep">September</label>
+                            </div>
+                        </div>
+                        <div class="selected-tags" id="vizMonthsSelected"></div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>&nbsp;</label>
+                    <button class="btn btn-primary" onclick="updateVisualizations()">🔄 Refresh Charts</button>
+                </div>
+            </div>
+
+            <div class="filter-tags" id="vizFilterSummary"></div>
+
+            <div class="chart-container">
+                <div class="chart-title">📊 Skill Demand vs Supply</div>
+                <svg id="demandSupplyChart" width="100%" height="400"></svg>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">📈 Hiring Gap Trend</div>
+                <svg id="gapTrendChart" width="100%" height="350"></svg>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🏢 Skills by Department</div>
+                <svg id="deptChart" width="100%" height="400"></svg>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🎯 Top Hiring Priorities</div>
+                <svg id="prioritiesChart" width="100%" height="300"></svg>
+            </div>
+        </div>
+
+        <div id="skills" class="tab-content">
+            <div class="alert-box alert-info">
+                <span>ℹ️</span>
+                <div>
+                    <strong>Skills Mapping:</strong> Define project-to-skill requirements and monthly demand. Project Name and ID auto-populate from source data.
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="addSkillMapping()">➕ Add New Mapping</button>
+
+            <div class="table-wrapper" style="margin-top:20px;">
+                <div class="table-header">
+                    <h3>Project-Skill Mapping</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:15%;">Project ID</th>
+                            <th style="width:25%;">Project Name</th>
+                            <th style="width:20%;">Skill</th>
+                            <th style="width:10%;">Jul</th>
+                            <th style="width:10%;">Aug</th>
+                            <th style="width:10%;">Sep</th>
+                            <th style="width:10%;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="skillsMappingTable">
+                        <tr><td colspan="7" style="text-align:center;color:#999;">No mappings yet</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="resources" class="tab-content">
+            <div class="alert-box alert-info">
+                <span>ℹ️</span>
+                <div>
+                    <strong>Resources:</strong> Manage resource allocation by department. Update FTE (Full-Time Equivalent) allocation per month.
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="addResource()">➕ Add Resource</button>
+
+            <div class="table-wrapper" style="margin-top:20px;">
+                <div class="table-header">
+                    <h3>Resource Allocation</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:20%;">Resource Name</th>
+                            <th style="width:20%;">Department</th>
+                            <th style="width:25%;">Skills</th>
+                            <th style="width:10%;">Jul FTE</th>
+                            <th style="width:10%;">Aug FTE</th>
+                            <th style="width:10%;">Sep FTE</th>
+                            <th style="width:5%;">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resourcesTable">
+                        <tr><td colspan="7" style="text-align:center;color:#999;">No resources yet</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="upload" class="tab-content">
+            <div class="alert-box alert-info">
+                <span>ℹ️</span>
+                <div>
+                    <strong>Import Data:</strong> Upload CSV or Excel files from your systems (DigiRAP, PPM, HR databases). All columns are automatically mapped.
+                </div>
+            </div>
+
+            <div class="section-header">📤 Data Upload</div>
+
+            <div class="upload-box">
+                <h4>1️⃣ DigiRAP Resources</h4>
+                <p>Upload resource allocation data. Expected columns: Resource Name, Department, Skills, Jul_FTE, Aug_FTE, Sep_FTE</p>
+                <input type="file" id="digirapFile" accept=".xlsx,.csv" onchange="handleDigirapUpload(event)" style="display:none;">
+                <label for="digirapFile" class="file-input-label">📁 Choose File</label>
+                <div id="digirapFileName" class="file-name"></div>
+            </div>
+
+            <div class="upload-box">
+                <h4>2️⃣ PPM / DPQM Projects</h4>
+                <p>Upload project skill requirements. Expected columns: Project ID, Project Name, Skill, July, August, September, FY</p>
+                <input type="file" id="ppmFile" accept=".xlsx,.csv" onchange="handlePPMUpload(event)" style="display:none;">
+                <label for="ppmFile" class="file-input-label">📁 Choose File</label>
+                <div id="ppmFileName" class="file-name"></div>
+            </div>
+
+            <div class="upload-box">
+                <h4>3️⃣ HR Headcount & Skills</h4>
+                <p>Upload HR data. Expected columns: Employee Name, Department, Primary Skills, Current Allocation (%)</p>
+                <input type="file" id="hrFile" accept=".xlsx,.csv" onchange="handleHRUpload(event)" style="display:none;">
+                <label for="hrFile" class="file-input-label">📁 Choose File</label>
+                <div id="hrFileName" class="file-name"></div>
+            </div>
+
+            <div class="section-header">Data Status</div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">DigiRAP Resources</div>
+                    <div class="data-status" id="digirapStatus" style="justify-content:center;">
+                        <span>⏳</span>
+                        <span>Not Loaded</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">PPM / DPQM Projects</div>
+                    <div class="data-status" id="ppmStatus" style="justify-content:center;">
+                        <span>⏳</span>
+                        <span>Not Loaded</span>
+                    </div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">HR Headcount</div>
+                    <div class="data-status" id="hrStatus" style="justify-content:center;">
+                        <span>⏳</span>
+                        <span>Not Loaded</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top:28px;display:flex;gap:12px;">
+                <button class="btn btn-success" onclick="applyUploadedData()">✓ Apply Data to Dashboard</button>
+                <button class="btn btn-secondary" onclick="clearUploadData()">🔄 Clear All</button>
+            </div>
+
+            <div id="applyMessage" style="margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL DATA ====================
+        let skillsMapping = [
+            { project_id: "FR06050", project_name: "AMS global rollout", skill: "Testing", demand_jul: 1, demand_aug: 1, demand_sep: 0.5, fy: "FY26" },
+            { project_id: "FR06050", project_name: "AMS global rollout", skill: "Requirements", demand_jul: 1, demand_aug: 1, demand_sep: 0.5, fy: "FY26" },
+            { project_id: "FR06015", project_name: "EVP Platform", skill: "Java", demand_jul: 3, demand_aug: 3, demand_sep: 2, fy: "FY26" },
+            { project_id: "FR06015", project_name: "EVP Platform", skill: "AWS", demand_jul: 2, demand_aug: 2, demand_sep: 1, fy: "FY26" },
+            { project_id: "FR06015", project_name: "EVP Platform", skill: "Security", demand_jul: 2, demand_aug: 2, demand_sep: 2, fy: "FY26" },
+            { project_id: "FR08657", project_name: "AI Analytics", skill: "Python", demand_jul: 2, demand_aug: 2, demand_sep: 1, fy: "FY26" },
+            { project_id: "FR08657", project_name: "AI Analytics", skill: "ML", demand_jul: 2, demand_aug: 2, demand_sep: 2, fy: "FY26" },
+            { project_id: "FR02408", project_name: "Core Engine", skill: "Java", demand_jul: 5, demand_aug: 5, demand_sep: 4, fy: "FY26" },
+            { project_id: "FR06585", project_name: "Middleware Ops", skill: "C++", demand_jul: 4, demand_aug: 4, demand_sep: 3, fy: "FY26" },
+            { project_id: "PR09613", project_name: "Cloud Modernization", skill: "Cloud Migration", demand_jul: 2, demand_aug: 2, demand_sep: 1, fy: "FY26" },
+        ];
+
+        let resources = [
+            { name: "Arun Kumar", dept: "QA, AS & SP", skills: "Testing, Requirements", alloc_jul: 1.0, alloc_aug: 1.0, alloc_sep: 0.5 },
+            { name: "Priya Sharma", dept: "QA, AS & SP", skills: "Java, Requirements", alloc_jul: 0.8, alloc_aug: 1.0, alloc_sep: 1.0 },
+            { name: "Rajesh Nair", dept: "QA, AS & SP", skills: "Python, Testing", alloc_jul: 1.0, alloc_aug: 0.5, alloc_sep: 0.0 },
+            { name: "Deepak Singh", dept: "Eng, SDV & PP", skills: "C++, Simulation", alloc_jul: 1.0, alloc_aug: 1.0, alloc_sep: 1.0 },
+            { name: "Sneha Gupta", dept: "Eng, SDV & PP", skills: "Java, AWS", alloc_jul: 0.5, alloc_aug: 1.0, alloc_sep: 1.0 },
+            { name: "Vikram Malhotra", dept: "MS & UX", skills: "Python, Tableau", alloc_jul: 1.0, alloc_aug: 1.0, alloc_sep: 0.8 },
+        ];
+
+        let uploadedData = { digirap: null, ppm: null, hr: null };
+
+        // ==================== TAB SWITCHING ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+            if (tabName === 'dashboard') {
+                updateDashboardMonthSelection();
+                updateDashboard();
+            } else if (tabName === 'visualizations') {
+                updateVizMonthSelection();
+                updateVisualizations();
+            } else if (tabName === 'skills') {
+                renderSkillsTable();
+            } else if (tabName === 'resources') {
+                renderResourcesTable();
+            }
+
+            document.querySelectorAll('.dropdown-list.active').forEach(dl => {
+                dl.classList.remove('active');
+                dl.parentElement.querySelector('.dropdown-btn').classList.remove('active');
+            });
+        }
+
+        // Attach tab event listeners after DOM loads
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    switchTab(this.dataset.tab);
+                });
+            });
+
+            loadData();
+            updateDashboardMonthSelection();
+            updateDashboard();
+            updateVizMonthSelection();
+            renderSkillsTable();
+            renderResourcesTable();
+            document.getElementById('currentDate').textContent = new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' });
+        });
+
+        // ==================== DROPDOWN ====================
+        function toggleDropdown(dropdownId) {
+            const dropdown = document.getElementById(dropdownId);
+            const list = dropdown.querySelector('.dropdown-list');
+            const btn = dropdown.querySelector('.dropdown-btn');
+            
+            document.querySelectorAll('.dropdown-list.active').forEach(dl => {
+                if (dl !== list) {
+                    dl.classList.remove('active');
+                    dl.parentElement.querySelector('.dropdown-btn').classList.remove('active');
+                }
+            });
+            
+            list.classList.toggle('active');
+            btn.classList.toggle('active');
+        }
+
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.dropdown-multi')) {
+                document.querySelectorAll('.dropdown-list.active').forEach(dl => {
+                    dl.classList.remove('active');
+                    dl.parentElement.querySelector('.dropdown-btn').classList.remove('active');
+                });
+            }
+        });
+
+        // ==================== MONTH SELECTION ====================
+        function updateDashboardMonthSelection() {
+            const selected = [];
+            if (document.getElementById('dash_jul').checked) selected.push('jul');
+            if (document.getElementById('dash_aug').checked) selected.push('aug');
+            if (document.getElementById('dash_sep').checked) selected.push('sep');
+
+            const monthLabels = { jul: 'July', aug: 'August', sep: 'September' };
+            let label = selected.length === 3 ? 'All Months' : selected.map(m => monthLabels[m]).join(', ');
+            document.getElementById('dashboardMonthsLabel').textContent = label;
+            
+            let tagsHtml = selected.map(m => `<span class="tag">${monthLabels[m]}</span>`).join('');
+            document.getElementById('dashboardMonthsSelected').innerHTML = tagsHtml;
+            
+            updateDashboard();
+        }
+
+        function updateVizMonthSelection() {
+            const selected = [];
+            if (document.getElementById('viz_jul').checked) selected.push('jul');
+            if (document.getElementById('viz_aug').checked) selected.push('aug');
+            if (document.getElementById('viz_sep').checked) selected.push('sep');
+
+            const monthLabels = { jul: 'July', aug: 'August', sep: 'September' };
+            let label = selected.length === 3 ? 'All Months' : selected.map(m => monthLabels[m]).join(', ');
+            document.getElementById('vizMonthsLabel').textContent = label;
+            
+            let tagsHtml = selected.map(m => `<span class="tag">${monthLabels[m]}</span>`).join('');
+            document.getElementById('vizMonthsSelected').innerHTML = tagsHtml;
+            
+            updateVisualizations();
+        }
+
+        function getSelectedDashboardMonths() {
+            const months = [];
+            if (document.getElementById('dash_jul').checked) months.push('jul');
+            if (document.getElementById('dash_aug').checked) months.push('aug');
+            if (document.getElementById('dash_sep').checked) months.push('sep');
+            return months.length > 0 ? months : ['jul', 'aug', 'sep'];
+        }
+
+        function getSelectedVizMonths() {
+            const months = [];
+            if (document.getElementById('viz_jul').checked) months.push('jul');
+            if (document.getElementById('viz_aug').checked) months.push('aug');
+            if (document.getElementById('viz_sep').checked) months.push('sep');
+            return months.length > 0 ? months : ['jul', 'aug', 'sep'];
+        }
+
+        // ==================== CALCULATIONS ====================
+        function calculateGaps() {
+            const fyFilter = document.getElementById('fyFilter').value;
+            const selectedMonths = getSelectedDashboardMonths();
+            
+            const filteredSkillsMappings = skillsMapping.filter(s => 
+                fyFilter === 'All' || s.fy === fyFilter
+            );
+
+            const allSkills = [...new Set(filteredSkillsMappings.map(s => s.skill))];
+            const gaps = {};
+
+            allSkills.forEach(skill => {
+                gaps[skill] = {};
+                
+                ['jul', 'aug', 'sep'].forEach(month => {
+                    const demandField = `demand_${month}`;
+                    const demand = filteredSkillsMappings
+                        .filter(s => s.skill === skill)
+                        .reduce((sum, s) => sum + (s[demandField] || 0), 0);
+
+                    const supply = resources
+                        .filter(r => r.skills.includes(skill))
+                        .reduce((sum, r) => sum + (r[`alloc_${month}`] || 0), 0);
+
+                    gaps[skill][month] = { 
+                        demand, 
+                        supply, 
+                        gap: demand - supply 
+                    };
+                });
+            });
+
+            return { allSkills, gaps, selectedMonths };
+        }
+
+        // ==================== DASHBOARD ====================
+        function updateDashboard() {
+            const { allSkills, gaps, selectedMonths } = calculateGaps();
+
+            document.getElementById('totalSkills').textContent = allSkills.length;
+            document.getElementById('resourceCount').textContent = resources.length;
+
+            const hiringNeeds = allSkills.filter(skill => {
+                const avgGap = selectedMonths.reduce((sum, m) => sum + gaps[skill][m].gap, 0) / selectedMonths.length;
+                return avgGap > 0;
+            });
+            document.getElementById('hiringNeeds').textContent = hiringNeeds.length;
+
+            const fyFilter = document.getElementById('fyFilter').value;
+            const monthText = selectedMonths.map(m => m.toUpperCase()).join(', ');
+            document.getElementById('filterSummary').innerHTML = 
+                `<span class="filter-tag">FY: ${fyFilter}</span><span class="filter-tag">Months: ${monthText}</span><span class="filter-tag">Skills: ${allSkills.length}</span>`;
+
+            document.getElementById('julHeader').style.display = selectedMonths.includes('jul') ? '' : 'none';
+            document.getElementById('augHeader').style.display = selectedMonths.includes('aug') ? '' : 'none';
+            document.getElementById('sepHeader').style.display = selectedMonths.includes('sep') ? '' : 'none';
+
+            let tableHTML = '';
+            allSkills.forEach(skill => {
+                let rowHTML = `<tr><td><strong>${skill}</strong></td>`;
+                
+                ['jul', 'aug', 'sep'].forEach(month => {
+                    if (selectedMonths.includes(month)) {
+                        const d = gaps[skill][month];
+                        const gapClass = d.gap > 0 ? 'gap-positive' : d.gap < 0 ? 'gap-negative' : 'gap-neutral';
+                        rowHTML += `<td><span class="gap-text ${gapClass}">${d.gap > 0 ? '+' : ''}${d.gap.toFixed(1)}</span><span class="gap-subtext">D:${d.demand.toFixed(1)} S:${d.supply.toFixed(1)}</span></td>`;
+                    }
+                });
+
+                const avgGap = selectedMonths.reduce((sum, m) => sum + gaps[skill][m].gap, 0) / selectedMonths.length;
+                const priority = avgGap > 3 ? 'high' : avgGap > 1 ? 'medium' : 'low';
+                rowHTML += `<td><strong>${avgGap.toFixed(1)}</strong></td><td><span class="priority-badge priority-${priority}">${priority}</span></td></tr>`;
+                
+                tableHTML += rowHTML;
+            });
+
+            if (allSkills.length === 0) {
+                tableHTML = '<tr><td colspan="6" style="text-align:center;color:#999;">No data available</td></tr>';
+            }
+            document.getElementById('gapTableBody').innerHTML = tableHTML;
+
+            let recHTML = '';
+            hiringNeeds
+                .map(skill => {
+                    const avgGap = selectedMonths.reduce((sum, m) => sum + gaps[skill][m].gap, 0) / selectedMonths.length;
+                    return { skill, avgGap, priority: avgGap > 3 ? 'high' : avgGap > 1 ? 'medium' : 'low' };
+                })
+                .sort((a, b) => b.avgGap - a.avgGap)
+                .forEach(need => {
+                    recHTML += `<div class="hiring-card">
+                        <strong>${need.skill}</strong>
+                        <span class="priority-badge priority-${need.priority}" style="display:inline-block;margin-top:4px;">${need.priority.toUpperCase()}</span>
+                        <small style="display:block;margin-top:6px;">Avg Gap: ${need.avgGap.toFixed(1)} FTE • ${selectedMonths.map(m => `${m.toUpperCase()}: ${gaps[need.skill][m].gap.toFixed(1)}`).join(' • ')}</small>
+                    </div>`;
+                });
+
+            if (hiringNeeds.length === 0) {
+                recHTML = '<div class="alert-box alert-success"><span>✓</span><div><strong>All skills adequately covered.</strong> No immediate hiring need for selected period.</div></div>';
+            }
+            document.getElementById('hiringRecommendations').innerHTML = recHTML;
+
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+
+        // ==================== VISUALIZATIONS ====================
+        function drawDemandSupplyChart() {
+            const fyFilter = document.getElementById('vizFyFilter').value;
+            const selectedMonths = getSelectedVizMonths();
+
+            const filteredMappings = skillsMapping.filter(s =>
+                fyFilter === 'All' || s.fy === fyFilter
+            );
+
+            const allSkills = [...new Set(filteredMappings.map(s => s.skill))];
+            const svg = document.getElementById('demandSupplyChart');
+            svg.innerHTML = '';
+
+            const width = 800, height = 400;
+            const margin = { top: 20, right: 20, bottom: 80, left: 60 };
+            const chartWidth = width - margin.left - margin.right;
+            const chartHeight = height - margin.top - margin.bottom;
+
+            const maxSkills = Math.min(8, allSkills.length);
+            const skillsToShow = allSkills.slice(0, maxSkills);
+            const skillWidth = chartWidth / skillsToShow.length;
+            const barWidth = skillWidth * 0.3;
+
+            let g = `<g transform="translate(${margin.left}, ${margin.top})">`;
+            g += `<line x1="0" y1="${chartHeight}" x2="${chartWidth}" y2="${chartHeight}" stroke="#e0e0e0" stroke-width="1"/>`;
+            g += `<line x1="0" y1="0" x2="0" y2="${chartHeight}" stroke="#e0e0e0" stroke-width="1"/>`;
+
+            const maxValue = 10;
+            for (let i = 0; i <= maxValue; i += 2) {
+                const y = chartHeight - (i / maxValue) * chartHeight;
+                g += `<line x1="-5" y1="${y}" x2="0" y2="${y}" stroke="#e0e0e0" stroke-width="1"/>`;
+                g += `<text x="-10" y="${y + 4}" text-anchor="end" font-size="12" fill="#888">${i}</text>`;
+            }
+
+            skillsToShow.forEach((skill, idx) => {
+                const x = idx * skillWidth + skillWidth / 2;
+
+                selectedMonths.forEach((month, mIdx) => {
+                    const demandField = `demand_${month}`;
+                    const demand = filteredMappings
+                        .filter(s => s.skill === skill)
+                        .reduce((sum, s) => sum + (s[demandField] || 0), 0);
+
+                    const supply = resources
+                        .filter(r => r.skills.includes(skill))
+                        .reduce((sum, r) => sum + (r[`alloc_${month}`] || 0), 0);
+
+                    const barX = x - barWidth + mIdx * (barWidth / 1.5);
+                    const demandH = (demand / maxValue) * chartHeight;
+                    const supplyH = (supply / maxValue) * chartHeight;
+
+                    g += `<rect x="${barX}" y="${chartHeight - demandH}" width="${barWidth * 0.4}" height="${demandH}" fill="#c3002f" opacity="0.85" rx="2"/>`;
+                    g += `<rect x="${barX + barWidth * 0.4}" y="${chartHeight - supplyH}" width="${barWidth * 0.4}" height="${supplyH}" fill="#16a34a" opacity="0.85" rx="2"/>`;
+                });
+
+                g += `<text x="${x}" y="${chartHeight + 20}" text-anchor="middle" font-size="11" fill="#555" font-weight="600">${skill.substring(0, 12)}</text>`;
+            });
+
+            g += `</g>`;
+
+            g += `<g transform="translate(${margin.left + 10}, 15)">`;
+            g += `<rect x="0" y="0" width="12" height="12" fill="#c3002f" rx="2"/>`;
+            g += `<text x="18" y="10" font-size="12" fill="#333" font-weight="600">Demand</text>`;
+            g += `<rect x="120" y="0" width="12" height="12" fill="#16a34a" rx="2"/>`;
+            g += `<text x="138" y="10" font-size="12" fill="#333" font-weight="600">Supply</text>`;
+            g += `</g>`;
+
+            svg.innerHTML = g;
+        }
+
+        function drawGapTrendChart() {
+            const fyFilter = document.getElementById('vizFyFilter').value;
+            const selectedMonths = getSelectedVizMonths();
+
+            const filteredMappings = skillsMapping.filter(s =>
+                fyFilter === 'All' || s.fy === fyFilter
+            );
+
+            const allSkills = [...new Set(filteredMappings.map(s => s.skill))];
+            const svg = document.getElementById('gapTrendChart');
+            svg.innerHTML = '';
+
+            const width = 800, height = 350;
+            const margin = { top: 20, right: 20, bottom: 50, left: 60 };
+            const chartWidth = width - margin.left - margin.right;
+            const chartHeight = height - margin.top - margin.bottom;
+
+            const maxSkills = Math.min(5, allSkills.length);
+            const skillsToShow = allSkills.slice(0, maxSkills);
+            const colors = ['#c3002f', '#16a34a', '#f59e0b', '#0066cc', '#8b5cf6'];
+
+            const xStep = chartWidth / (selectedMonths.length - 1 || 1);
+            const maxGap = 6;
+
+            let g = `<g transform="translate(${margin.left}, ${margin.top})">`;
+
+            skillsToShow.forEach((skill, skillIdx) => {
+                let pathD = 'M';
+                selectedMonths.forEach((month, mIdx) => {
+                    const demandField = `demand_${month}`;
+                    const demand = filteredMappings
+                        .filter(s => s.skill === skill)
+                        .reduce((sum, s) => sum + (s[demandField] || 0), 0);
+
+                    const supply = resources
+                        .filter(r => r.skills.includes(skill))
+                        .reduce((sum, r) => sum + (r[`alloc_${month}`] || 0), 0);
+
+                    const gapVal = demand - supply;
+                    const x = mIdx * xStep;
+                    const y = chartHeight - ((gapVal + 3) / maxGap) * chartHeight;
+                    pathD += ` ${x} ${y}`;
+                    if (mIdx < selectedMonths.length - 1) pathD += ' L';
+                });
+
+                g += `<path d="${pathD}" stroke="${colors[skillIdx]}" stroke-width="2.5" fill="none" opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+                selectedMonths.forEach((month, mIdx) => {
+                    const demandField = `demand_${month}`;
+                    const demand = filteredMappings
+                        .filter(s => s.skill === skill)
+                        .reduce((sum, s) => sum + (s[demandField] || 0), 0);
+
+                    const supply = resources
+                        .filter(r => r.skills.includes(skill))
+                        .reduce((sum, r) => sum + (r[`alloc_${month}`] || 0), 0);
+
+                    const gapVal = demand - supply;
+                    const x = mIdx * xStep;
+                    const y = chartHeight - ((gapVal + 3) / maxGap) * chartHeight;
+                    g += `<circle cx="${x}" cy="${y}" r="3.5" fill="${colors[skillIdx]}" opacity="0.9" stroke="white" stroke-width="1.5"/>`;
+                });
+            });
+
+            selectedMonths.forEach((month, idx) => {
+                const x = idx * xStep;
+                g += `<text x="${x}" y="${chartHeight + 30}" text-anchor="middle" font-size="12" fill="#555" font-weight="600">${month.toUpperCase()}</text>`;
+            });
+
+            g += `</g>`;
+
+            let legendX = margin.left + 10;
+            skillsToShow.forEach((skill, idx) => {
+                g += `<circle cx="${legendX}" cy="15" r="4" fill="${colors[idx]}" opacity="0.9"/>`;
+                g += `<text x="${legendX + 12}" y="18" font-size="11" fill="#555" font-weight="500">${skill.substring(0, 15)}</text>`;
+                legendX += 150;
+            });
+
+            svg.innerHTML = g;
+        }
+
+        function drawDeptChart() {
+            const depts = ["QA", "Eng", "MS"];
+            const svg = document.getElementById('deptChart');
+            svg.innerHTML = '';
+
+            const width = 800, height = 400;
+            const margin = { top: 20, right: 20, bottom: 50, left: 60 };
+            const chartWidth = width - margin.left - margin.right;
+            const chartHeight = height - margin.top - margin.bottom;
+
+            const barWidth = chartWidth / (depts.length * 2 + depts.length);
+            const maxCount = 6;
+
+            let g = `<g transform="translate(${margin.left}, ${margin.top})">`;
+
+            const colors = { 'QA': '#c3002f', 'Eng': '#16a34a', 'MS': '#f59e0b' };
+            let xPos = 0;
+
+            for (let i = 0; i <= maxCount; i++) {
+                const y = chartHeight - (i / maxCount) * chartHeight;
+                g += `<line x1="-5" y1="${y}" x2="0" y2="${y}" stroke="#e0e0e0" stroke-width="1"/>`;
+                g += `<text x="-10" y="${y + 4}" text-anchor="end" font-size="12" fill="#888">${i}</text>`;
+            }
+
+            depts.forEach((dept, dIdx) => {
+                const count = resources.filter(r => r.dept.includes(dept)).length;
+                const barH = (count / maxCount) * chartHeight;
+                g += `<rect x="${xPos}" y="${chartHeight - barH}" width="${barWidth}" height="${barH}" fill="${colors[dept]}" opacity="0.85" rx="3"/>`;
+                xPos += barWidth * 1.5;
+            });
+
+            xPos = 0;
+            depts.forEach(dept => {
+                const deptLabel = dept === 'QA' ? 'QA, AS & SP' : dept === 'Eng' ? 'Eng, SDV & PP' : 'MS & UX';
+                g += `<text x="${xPos + barWidth / 2}" y="${chartHeight + 25}" text-anchor="middle" font-size="11" fill="#555" font-weight="600">${deptLabel}</text>`;
+                xPos += barWidth * 1.5;
+            });
+
+            g += `</g>`;
+
+            svg.innerHTML = g;
+        }
+
+        function drawPrioritiesChart() {
+            const fyFilter = document.getElementById('vizFyFilter').value;
+            const selectedMonths = getSelectedVizMonths();
+
+            const filteredMappings = skillsMapping.filter(s =>
+                fyFilter === 'All' || s.fy === fyFilter
+            );
+
+            const allSkills = [...new Set(filteredMappings.map(s => s.skill))];
+            const svg = document.getElementById('prioritiesChart');
+            svg.innerHTML = '';
+
+            const width = 800, height = 300;
+            const margin = { top: 20, right: 20, bottom: 20, left: 160 };
+            const chartWidth = width - margin.left - margin.right;
+            const chartHeight = height - margin.top - margin.bottom;
+
+            const priorities = allSkills
+                .map(skill => {
+                    const avgGap = selectedMonths.reduce((sum, m) => {
+                        const demandField = `demand_${m}`;
+                        const demand = filteredMappings
+                            .filter(s => s.skill === skill)
+                            .reduce((sum, s) => sum + (s[demandField] || 0), 0);
+
+                        const supply = resources
+                            .filter(r => r.skills.includes(skill))
+                            .reduce((sum, r) => sum + (r[`alloc_${m}`] || 0), 0);
+
+                        return sum + (demand - supply);
+                    }, 0) / selectedMonths.length;
+                    return { skill, avgGap };
+                })
+                .filter(p => p.avgGap > 0)
+                .sort((a, b) => b.avgGap - a.avgGap)
+                .slice(0, 5);
+
+            const maxGap = Math.max(...priorities.map(p => p.avgGap), 1);
+            const barHeight = chartHeight / Math.max(priorities.length, 1);
+
+            let g = `<g transform="translate(${margin.left}, ${margin.top})">`;
+
+            priorities.forEach((item, idx) => {
+                const y = idx * barHeight + barHeight / 2 - 8;
+                const barWidth = (item.avgGap / maxGap) * chartWidth;
+                const color = item.avgGap > 3 ? '#c3002f' : item.avgGap > 1 ? '#f59e0b' : '#16a34a';
+
+                g += `<rect x="0" y="${y}" width="${barWidth}" height="16" fill="${color}" opacity="0.85" rx="2"/>`;
+                g += `<text x="-10" y="${y + 12}" text-anchor="end" font-size="11" fill="#555" font-weight="600">${item.skill.substring(0, 22)}</text>`;
+                g += `<text x="${barWidth + 5}" y="${y + 12}" font-size="11" fill="#333" font-weight="700">${item.avgGap.toFixed(1)}</text>`;
+            });
+
+            g += `</g>`;
+            svg.innerHTML = g;
+        }
+
+        function updateVisualizations() {
+            const fyFilter = document.getElementById('vizFyFilter').value;
+            const selectedMonths = getSelectedVizMonths();
+
+            document.getElementById('vizFilterSummary').innerHTML = 
+                `<span class="filter-tag">FY: ${fyFilter}</span><span class="filter-tag">Months: ${selectedMonths.map(m => m.toUpperCase()).join(', ')}</span>`;
+
+            drawDemandSupplyChart();
+            drawGapTrendChart();
+            drawDeptChart();
+            drawPrioritiesChart();
+        }
+
+        // ==================== FILE PARSING ====================
+        function parseCSV(text) {
+            const lines = text.split('\n').filter(line => line.trim());
+            if (lines.length < 2) return null;
+
+            const headers = lines[0].split(',').map(h => h.trim());
+            const rows = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const row = {};
+                const values = lines[i].split(',');
+                headers.forEach((header, idx) => {
+                    row[header] = values[idx]?.trim() || '';
+                });
+                rows.push(row);
+            }
+
+            return { headers, rows };
+        }
+
+        // ==================== UPLOADS ====================
+        function handleDigirapUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('digirapFileName').innerHTML = `<span>✓</span> <span>${file.name}</span>`;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = parseCSV(e.target.result);
+                    if (parsed) {
+                        uploadedData.digirap = parsed;
+                        updateUploadStatus('digirap', true);
+                    }
+                } catch (err) {
+                    showAlert(`Error parsing file: ${err.message}`, 'error');
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function handlePPMUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('ppmFileName').innerHTML = `<span>✓</span> <span>${file.name}</span>`;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = parseCSV(e.target.result);
+                    if (parsed) {
+                        uploadedData.ppm = parsed;
+                        updateUploadStatus('ppm', true);
+                    }
+                } catch (err) {
+                    showAlert(`Error parsing file: ${err.message}`, 'error');
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function handleHRUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('hrFileName').innerHTML = `<span>✓</span> <span>${file.name}</span>`;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = parseCSV(e.target.result);
+                    if (parsed) {
+                        uploadedData.hr = parsed;
+                        updateUploadStatus('hr', true);
+                    }
+                } catch (err) {
+                    showAlert(`Error parsing file: ${err.message}`, 'error');
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function updateUploadStatus(type, loaded) {
+            const el = document.getElementById(`${type}Status`);
+            if (loaded) {
+                el.className = 'data-status status-loaded';
+                el.innerHTML = '<span>✓</span> <span>Loaded</span>';
+            } else {
+                el.className = 'data-status status-empty';
+                el.innerHTML = '<span>⏳</span> <span>Not Loaded</span>';
+            }
+        }
+
+        function applyUploadedData() {
+            if (uploadedData.digirap) {
+                const newResources = uploadedData.digirap.rows.map(row => ({
+                    name: row['Resource Name'] || row['Employee Name'] || 'Unknown',
+                    dept: row['Department'] || 'QA, AS & SP',
+                    skills: row['Skills'] || row['Primary Skills'] || 'General',
+                    alloc_jul: parseFloat(row['Jul_FTE'] || row['Jul FTE'] || 0) || 0,
+                    alloc_aug: parseFloat(row['Aug_FTE'] || row['Aug FTE'] || 0) || 0,
+                    alloc_sep: parseFloat(row['Sep_FTE'] || row['Sep FTE'] || 0) || 0,
+                }));
+
+                if (newResources.length > 0) {
+                    resources = newResources;
+                }
+            }
+
+            if (uploadedData.ppm) {
+                const newSkillsMappings = uploadedData.ppm.rows.map(row => ({
+                    project_id: row['Project ID'] || 'UNKNOWN',
+                    project_name: row['Project Name'] || 'Unknown',
+                    skill: row['Skill Category'] || row['Skill'] || row['Skills'] || 'General',
+                    demand_jul: parseFloat(row['July'] || row['Jul'] || 1) || 1,
+                    demand_aug: parseFloat(row['August'] || row['Aug'] || 1) || 1,
+                    demand_sep: parseFloat(row['September'] || row['Sep'] || 1) || 1,
+                    fy: row['FY'] || 'FY26',
+                }));
+
+                if (newSkillsMappings.length > 0) {
+                    skillsMapping = newSkillsMappings;
+                }
+            }
+
+            saveData();
+            renderSkillsTable();
+            renderResourcesTable();
+            updateDashboard();
+            updateVisualizations();
+
+            showAlert(`✓ Successfully imported data! ${uploadedData.digirap ? '✓ Resources ' : ''}${uploadedData.ppm ? '✓ Projects' : ''}`, 'success');
+            setTimeout(() => switchTab('dashboard'), 1000);
+        }
+
+        function clearUploadData() {
+            uploadedData = { digirap: null, ppm: null, hr: null };
+            document.getElementById('digirapFile').value = '';
+            document.getElementById('ppmFile').value = '';
+            document.getElementById('hrFile').value = '';
+            document.getElementById('digirapFileName').textContent = '';
+            document.getElementById('ppmFileName').textContent = '';
+            document.getElementById('hrFileName').textContent = '';
+            updateUploadStatus('digirap', false);
+            updateUploadStatus('ppm', false);
+            updateUploadStatus('hr', false);
+            document.getElementById('applyMessage').innerHTML = '';
+        }
+
+        // ==================== NOTIFICATIONS ====================
+        function showAlert(message, type = 'info') {
+            const msgEl = document.getElementById('applyMessage');
+            msgEl.innerHTML = `<div class="alert-box alert-${type}"><span>${type === 'success' ? '✓' : 'ℹ️'}</span><div>${message}</div></div>`;
+        }
+
+        // ==================== TABLES ====================
+        function renderSkillsTable() {
+            const uniqueProjects = [...new Set(skillsMapping.map(s => s.project_id))].sort();
+            let html = '';
+            skillsMapping.forEach((mapping, idx) => {
+                html += `<tr>
+                    <td><select style="width:100%;" onchange="updateSkillMapping(${idx}, 'project_id', this.value)">
+                        ${uniqueProjects.map(p => `<option value="${p}" ${mapping.project_id === p ? 'selected' : ''}>${p}</option>`).join('')}
+                    </select></td>
+                    <td><input type="text" style="width:100%;" value="${mapping.project_name}" placeholder="Project Name"></td>
+                    <td><input type="text" style="width:100%;" value="${mapping.skill}" onchange="updateSkillMapping(${idx}, 'skill', this.value)"></td>
+                    <td><input type="number" step="0.1" style="width:100%;" value="${mapping.demand_jul}" onchange="updateSkillMapping(${idx}, 'demand_jul', parseFloat(this.value))"></td>
+                    <td><input type="number" step="0.1" style="width:100%;" value="${mapping.demand_aug}" onchange="updateSkillMapping(${idx}, 'demand_aug', parseFloat(this.value))"></td>
+                    <td><input type="number" step="0.1" style="width:100%;" value="${mapping.demand_sep}" onchange="updateSkillMapping(${idx}, 'demand_sep', parseFloat(this.value))"></td>
+                    <td><button class="btn btn-danger" onclick="deleteSkillMapping(${idx})">⤫</button></td>
+                </tr>`;
+            });
+            document.getElementById('skillsMappingTable').innerHTML = html || '<tr><td colspan="7" style="text-align:center;color:#999;">No mappings yet</td></tr>';
+        }
+
+        function addSkillMapping() {
+            skillsMapping.push({ project_id: "FR06050", project_name: "AMS global rollout", skill: "New Skill", demand_jul: 1, demand_aug: 1, demand_sep: 1, fy: "FY26" });
+            saveData();
+            renderSkillsTable();
+        }
+
+        function updateSkillMapping(idx, field, value) {
+            skillsMapping[idx][field] = value;
+            saveData();
+            updateDashboard();
+        }
+
+        function deleteSkillMapping(idx) {
+            if (confirm('Delete this skill mapping?')) {
+                skillsMapping.splice(idx, 1);
+                saveData();
+                renderSkillsTable();
+                updateDashboard();
+            }
+        }
+
+        function renderResourcesTable() {
+            const depts = ["QA, AS & SP", "Eng, SDV & PP", "MS & UX"];
+            let html = '';
+            resources.forEach((resource, idx) => {
+                html += `<tr>
+                    <td><input type="text" style="width:100%;" value="${resource.name}" onchange="updateResource(${idx}, 'name', this.value)"></td>
+                    <td><select style="width:100%;" onchange="updateResource(${idx}, 'dept', this.value)">
+                        ${depts.map(d => `<option value="${d}" ${resource.dept === d ? 'selected' : ''}>${d}</option>`).join('')}
+                    </select></td>
+                    <td><input type="text" style="width:100%;" value="${resource.skills}" onchange="updateResource(${idx}, 'skills', this.value)"></td>
+                    <td><input type="number" step="0.1" min="0" max="1" style="width:100%;" value="${resource.alloc_jul}" onchange="updateResource(${idx}, 'alloc_jul', parseFloat(this.value))"></td>
+                    <td><input type="number" step="0.1" min="0" max="1" style="width:100%;" value="${resource.alloc_aug}" onchange="updateResource(${idx}, 'alloc_aug', parseFloat(this.value))"></td>
+                    <td><input type="number" step="0.1" min="0" max="1" style="width:100%;" value="${resource.alloc_sep}" onchange="updateResource(${idx}, 'alloc_sep', parseFloat(this.value))"></td>
+                    <td><button class="btn btn-danger" onclick="deleteResource(${idx})">⤫</button></td>
+                </tr>`;
+            });
+            document.getElementById('resourcesTable').innerHTML = html || '<tr><td colspan="7" style="text-align:center;color:#999;">No resources yet</td></tr>';
+        }
+
+        function addResource() {
+            resources.push({ name: "New Resource", dept: "QA, AS & SP", skills: "Skill1, Skill2", alloc_jul: 1.0, alloc_aug: 1.0, alloc_sep: 1.0 });
+            saveData();
+            renderResourcesTable();
+        }
+
+        function updateResource(idx, field, value) {
+            resources[idx][field] = value;
+            saveData();
+            updateDashboard();
+        }
+
+        function deleteResource(idx) {
+            if (confirm('Delete this resource?')) {
+                resources.splice(idx, 1);
+                saveData();
+                renderResourcesTable();
+                updateDashboard();
+            }
+        }
+
+        // ==================== EXPORT ====================
+        function exportCSV() {
+            const { allSkills, gaps, selectedMonths } = calculateGaps();
+            let csv = "Skill";
+            selectedMonths.forEach(m => {
+                csv += `,${m.toUpperCase()}_Demand,${m.toUpperCase()}_Supply,${m.toUpperCase()}_Gap`;
+            });
+            csv += "\n";
+
+            allSkills.forEach(skill => {
+                csv += skill;
+                selectedMonths.forEach(m => {
+                    const g = gaps[skill][m];
+                    csv += `,${g.demand},${g.supply},${g.gap}`;
+                });
+                csv += "\n";
+            });
+
+            const link = document.createElement("a");
+            link.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+            link.download = `skill-gap-analysis-${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+        }
+
+        // ==================== DATA PERSISTENCE ====================
+        function loadData() {
+            const stored = localStorage.getItem("skillGapData");
+            if (stored) {
+                const data = JSON.parse(stored);
+                skillsMapping = data.skillsMapping || skillsMapping;
+                resources = data.resources || resources;
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem("skillGapData", JSON.stringify({ skillsMapping, resources }));
+        }
+    </script>
+</body>
+</html>
